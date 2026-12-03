@@ -208,8 +208,8 @@
           "zh": "配置"
         },
         "body": {
-          "en": "Select before/after files and a supported claim. --lang can override extension-based detection; --json emits structured data. Programmatic EditClaim accepts source blobs, language and ClaimedAction objects with optional scope and new_symbol.",
-          "zh": "指定前后文件与支持的声明。--lang 可覆盖按扩展名检测的语言，--json 输出结构化数据。程序接口 EditClaim 接受源码、语言以及带可选 scope、new_symbol 的 ClaimedAction。"
+          "en": "Select before/after files and a supported claim. --lang can override extension-based detection; --json emits structured data. Programmatic EditClaim accepts source blobs, language and ClaimedAction objects with optional scope and new_symbol. The --claim path accepts the same scope as a trailing `in <scope>` qualifier, including C++ namespace scopes such as `A::B`.",
+          "zh": "指定前后文件与支持的声明。--lang 可覆盖按扩展名检测的语言，--json 输出结构化数据。程序接口 EditClaim 接受源码、语言以及带可选 scope、new_symbol 的 ClaimedAction。 --claim 语法可用末尾的 `in <scope>` 限定符指定同一作用域，包括 `A::B` 这类 C++ 命名空间作用域。"
         }
       },
       {
