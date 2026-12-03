@@ -14,7 +14,7 @@ from __future__ import annotations
 # The single authoritative version for the project. pyproject.toml declares
 # `dynamic = ["version"]` and hatchling reads this string ([tool.hatch.version]),
 # so there is no second copy to drift out of lockstep.
-__version__ = "0.13.0"
+__version__ = "0.14.0"
 
 __all__ = [
     "__version__",

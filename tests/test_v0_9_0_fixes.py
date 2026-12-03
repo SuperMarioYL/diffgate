@@ -276,7 +276,7 @@ def test_cpp_top_level_data_declaration_not_emitted() -> None:
 # fix-version-string-drift-07-vs-08 (src/diffgate/__init__.py + pyproject.toml)
 # --------------------------------------------------------------------------- #
 def test_package_version_string_matches_release() -> None:
-    """The in-package version must read the current release (0.13.0). The
+    """The in-package version must read the current release (0.14.0). The
     version-string-drift guard landed in v0.9.0 — the package string had been
     stuck at 0.7.0 while the GitHub lineage had already advanced to v0.8.0.
     This guard now pins the current shipped version so the drift can't recur.
@@ -288,11 +288,11 @@ def test_package_version_string_matches_release() -> None:
     """
     import diffgate
 
-    assert diffgate.__version__ == "0.13.0", diffgate.__version__
+    assert diffgate.__version__ == "0.14.0", diffgate.__version__
 
 
 def test_pyproject_version_matches_release() -> None:
-    """pyproject.toml must report the current release (0.13.0) so `pip install`
+    """pyproject.toml must report the current release (0.14.0) so `pip install`
     reports the shipped string. Red->green on the v0.9.0 fix: pre-fix
     version == '0.7.0'.
 

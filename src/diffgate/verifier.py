@@ -50,13 +50,39 @@ class ClaimedAction:
                 f"claimed action must be a JSON object, got {type(data).__name__}"
             )
         kind = data["kind"]
+        # The published schema (examples/claim_file_schema.json,
+        # definitions.claimed_action) declares kind/symbol/scope/new_symbol as
+        # strings, but only the object SHAPE was validated: a non-scalar `kind`
+        # reached `kind not in VALID_KINDS`, which raises TypeError (unhashable)
+        # rather than the clean exit-2 ValueError every other bad claim file
+        # produces, and a non-string `new_symbol`/`scope`/`symbol` either
+        # crashed the shorthand split below or flowed into a mismatch reason
+        # that Rich could not render. Validate the field types here — this is
+        # the single action-shape boundary the CLI, the MCP `verify_edit` tool
+        # and the bench all funnel through.
+        if not isinstance(kind, str):
+            raise ValueError(
+                f"claimed action 'kind' must be a string, got {type(kind).__name__}"
+            )
         if kind not in VALID_KINDS:
             raise ValueError(
                 f"claimed action kind {kind!r} not in {sorted(VALID_KINDS)}"
             )
         symbol = data["symbol"]
-        scope = data.get("scope", "") or ""
-        new_symbol = data.get("new_symbol", "") or ""
+        if not isinstance(symbol, str):
+            raise ValueError(
+                f"claimed action 'symbol' must be a string, got {type(symbol).__name__}"
+            )
+        scope = data.get("scope")
+        new_symbol = data.get("new_symbol")
+        for field_name, value in (("scope", scope), ("new_symbol", new_symbol)):
+            if value is not None and not isinstance(value, str):
+                raise ValueError(
+                    f"claimed action '{field_name}' must be a string, "
+                    f"got {type(value).__name__}"
+                )
+        scope = scope or ""
+        new_symbol = new_symbol or ""
         if not new_symbol and kind in {"rename", "move"}:
             for sep in ("->", "→", "=>"):
                 if sep in symbol:

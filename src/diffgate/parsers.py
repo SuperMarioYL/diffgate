@@ -43,6 +43,19 @@ LANGUAGE_RULES: dict[str, dict[str, tuple[str, None]]] = {
         "class_declaration": ("class", None),
         "method_definition": ("method", None),
         "method_signature": ("method", None),
+        # `abstract class A { abstract foo(): void }` — the abstract declaration
+        # forms have their own node types (`abstract_class_declaration`, not
+        # `class_declaration`; `abstract_method_signature`, not
+        # `method_signature`). Without these two rules an abstract class yields
+        # ZERO symbols — not even the class — so a truthful `add A` /
+        # `signature_change foo scope=A` false-fails, and a concrete sibling
+        # method inside the class loses its class scope. Same
+        # declaration/signature-split class closed for Go interfaces, Rust
+        # traits, Java abstract methods, C++ header prototypes and TS
+        # `method_signature`; the nodes expose the standard name/parameters/
+        # return_type/body fields, so no `_walk` change is needed.
+        "abstract_class_declaration": ("class", None),
+        "abstract_method_signature": ("method", None),
         "interface_declaration": ("class", None),
         # `enum Color { Red, Green }` and `const enum Color { Red }` — the last
         # common nominal-type declaration still invisible in TS/TSX. Without this
@@ -64,6 +77,11 @@ LANGUAGE_RULES: dict[str, dict[str, tuple[str, None]]] = {
         "function_declaration": ("function", None),
         "class_declaration": ("class", None),
         "method_definition": ("method", None),
+        # Same abstract-declaration coverage as typescript above (the TSX
+        # grammar derives from the TypeScript one and emits the same
+        # `abstract_class_declaration` / `abstract_method_signature` nodes).
+        "abstract_class_declaration": ("class", None),
+        "abstract_method_signature": ("method", None),
         "interface_declaration": ("class", None),
         # Same `enum_declaration` / `const enum` coverage as typescript above.
         "enum_declaration": ("class", None),

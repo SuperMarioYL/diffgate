@@ -6,6 +6,68 @@ All notable changes to DiffGate are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.14.0]
+
+Four fixes: two more holes in the CLI's bad-input contract, one parser gap that
+false-failed truthful TypeScript edits, and one claim-syntax hole that made a
+scope the parser emits impossible to express. `diffgate bench` now reports an
+unreadable or non-UTF-8 trace file as the documented exit-2 usage error instead
+of a traceback at exit 1; a claim-file action whose `kind`/`symbol`/`scope`/
+`new_symbol` is not a string is the same clean usage error instead of a
+`TypeError` or a renderer crash; TypeScript `abstract class` / `abstract`
+methods are parsed like the concrete forms they sit beside; and the `--claim`
+mini-DSL accepts the C++ namespace scope `A::B` its own parser produces. No
+verdicts change for well-formed input.
+
+### Fixed
+- **An unreadable or non-UTF-8 bench trace is a usage error, not a traceback.**
+  `diffgate bench` opened the trace with `encoding="utf-8"` and iterated it
+  outside any handler (`src/diffgate/bench.py:111-112`), so a binary or
+  truncated-encoding trace aborted with a `UnicodeDecodeError` traceback at
+  exit 1 — while the same command returns the clean exit-2 "File ... does not
+  exist" for a missing trace and `python -m diffgate.bench` returns 2 for it.
+  The reader now translates open/read `OSError`/`UnicodeDecodeError` into its
+  documented `ValueError` contract, and both CLI entry points report that as
+  `bench error: …` at exit 2. A valid trace scores exactly as before.
+- **A claim-file action with a non-string field is a usage error, not a
+  traceback.** `ClaimedAction.from_dict` (`src/diffgate/verifier.py:52-66`)
+  checked that the entry was an object and that `kind` was a known member, but
+  not that `kind`/`symbol`/`scope`/`new_symbol` were strings, although
+  `examples/claim_file_schema.json` declares all four as strings. A list or
+  object `kind` raised `TypeError: unhashable type`; an integer `symbol` hit
+  `TypeError: argument of type 'int' is not iterable` in the `old->new`
+  shorthand split; a list `symbol` reached Rich's table renderer and raised
+  `NotRenderableError` — every one a traceback at exit 1. All four field types
+  are now validated at this single action-shape boundary (the CLI, the MCP
+  `verify_edit` tool and the bench all funnel through it) and produce the same
+  clean exit-2 `claim-file error: …` as the other schema violations.
+- **TypeScript `abstract class` / `abstract` methods are parsed.** The
+  TypeScript grammar gives them their own node types —
+  `abstract_class_declaration`, not `class_declaration`, and
+  `abstract_method_signature`, not `method_signature` — and neither was in
+  `LANGUAGE_RULES` (`src/diffgate/parsers.py:41-73`). An abstract class
+  therefore yielded zero symbols: `add A` false-failed on a newly added class,
+  `signature_change foo in A` false-failed on an abstract-method signature
+  edit, a concrete sibling method lost its class scope, and `diffgate diff`
+  called the edit a no-op. Both node types are now mapped as `class` / `method`
+  in the typescript and tsx rule maps, using the same name/parameters/
+  return_type/body fields the existing walk reads. This is the
+  declaration/signature-split class already closed for Go interfaces, Rust
+  traits, Java abstract methods, C++ header prototypes and TS
+  `method_signature`.
+- **The `--claim` mini-DSL can name a C++ namespace scope.** The `in <scope>`
+  qualifier and the `move … to <dest>` group only accepted `[\w./]+`
+  (`src/diffgate/cli.py:614`, `:115-117`), so the `A::B` scope the C++ parser
+  keys a nested namespace by (the v0.9.0 namespace-scope fix) was unparseable:
+  `--claim "signature_change bar in A::B"` exited 2 with "could not parse claim
+  fragment" while the equivalent `--claim-file` payload with
+  `"scope": "A::B"` passed. The token now includes `:`, so the two documented
+  claim inputs agree.
+
+### Changed
+- Version bumped to 0.14.0 across the single source (`__init__.py`), the site's
+  version keys and the changelog; no other public surface changed.
+
 ## [0.13.0]
 
 Five fixes to the CLI's bad-input contract and to the project's own metadata.
@@ -447,7 +509,8 @@ First public release covering the m1 milestone:
 - Claim kinds: `rename`, `add`, `delete`.
 - ≥20 hand-crafted silent-lie fixtures in `tests/fixtures/silent_lie_cases.json`.
 
-[Unreleased]: https://github.com/SuperMarioYL/diffgate/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/SuperMarioYL/diffgate/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/SuperMarioYL/diffgate/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/SuperMarioYL/diffgate/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/SuperMarioYL/diffgate/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/SuperMarioYL/diffgate/compare/v0.10.0...v0.11.0

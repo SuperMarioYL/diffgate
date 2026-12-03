@@ -113,7 +113,7 @@ _CLAIM_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
             r"^(?:move|moved|relocate)\s+(?P<sym>[\w.]+)"
-            r"(?:\s+(?:to|into)\s+(?P<dest>[\w./]+))?\s*$",
+            r"(?:\s+(?:to|into)\s+(?P<dest>[\w./:]+))?\s*$",
             re.IGNORECASE,
         ),
         "move",
@@ -454,7 +454,16 @@ def bench_cmd(
     """
     from .bench import render_report, run_bench  # noqa: PLC0415
 
-    result = run_bench(traces)
+    try:
+        result = run_bench(traces)
+    except ValueError as exc:
+        # An unreadable / non-UTF-8 trace file is a usage error, not a crash:
+        # bench.py's reader reports both as ValueError so the same clean exit-2
+        # contract the missing-file Typer check produces holds for every bad
+        # trace input (a traceback at exit 1 reads as "the bench ran and
+        # failed" to a CI step gating on the exit code).
+        _console_stderr.print(f"[bold red]bench error:[/bold red] {exc}")
+        raise typer.Exit(code=2) from exc
     if json_output:
         json.dump(result.to_dict(), sys.stdout, indent=2, ensure_ascii=False)
         sys.stdout.write("\n")
@@ -610,8 +619,11 @@ def _parse_claims(raw_claims: list[str]) -> list[ClaimedAction]:
 
 def _parse_one_claim(fragment: str) -> ClaimedAction:
     scope = ""
-    # Pull off any trailing ``in <scope>`` qualifier.
-    scope_match = re.search(r"\bin\s+([\w./]+)\s*$", fragment, re.IGNORECASE)
+    # Pull off any trailing ``in <scope>`` qualifier. ``:`` is part of the token
+    # because the C++ parser keys a nested namespace as ``A::B``
+    # (parsers.py namespace_definition handling); without it the truthful
+    # scoped claim that fix was written for was rejected as unparseable here.
+    scope_match = re.search(r"\bin\s+([\w./:]+)\s*$", fragment, re.IGNORECASE)
     if scope_match:
         scope = scope_match.group(1)
         fragment = fragment[: scope_match.start()].strip()

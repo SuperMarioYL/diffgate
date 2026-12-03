@@ -107,13 +107,33 @@ def _iter_trace_lines(path: Path) -> Iterable[tuple[int, str]]:
     The line-level filtering both :func:`iter_traces` and :func:`run_bench`
     need; parsing is deliberately NOT done here so :func:`run_bench` can parse
     each line inside its own per-row error handling.
+
+    A trace file that cannot be opened or is not valid UTF-8 is reported as
+    ``ValueError`` (the same contract :func:`iter_traces` already documents for
+    bad lines), because the CLI translates ``ValueError`` into the clean exit-2
+    usage error while a raw ``OSError``/``UnicodeDecodeError`` escaped as a
+    traceback at exit 1 — the exit code a caller gating on the command reads as
+    a failed bench rather than bad input. Read errors during iteration are
+    translated too, not just open errors.
     """
-    with path.open("r", encoding="utf-8") as fh:
-        for lineno, raw in enumerate(fh, start=1):
-            line = raw.strip()
-            if not line or line.startswith("#"):
-                continue
-            yield lineno, line
+    try:
+        handle = path.open("r", encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"cannot read trace file {path}: {exc}") from exc
+    with handle:
+        try:
+            for lineno, raw in enumerate(handle, start=1):
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                yield lineno, line
+        except (OSError, UnicodeDecodeError) as exc:
+            detail = (
+                f"not valid UTF-8 ({exc.reason} at byte {exc.start})"
+                if isinstance(exc, UnicodeDecodeError)
+                else str(exc)
+            )
+            raise ValueError(f"cannot read trace file {path}: {detail}") from exc
 
 
 def iter_traces(path: Path) -> Iterable[dict[str, object]]:
@@ -288,7 +308,11 @@ def _main(argv: list[str] | None = None) -> int:
         print(f"error: trace file not found: {args.traces}", file=sys.stderr)
         return 2
 
-    result = run_bench(args.traces)
+    try:
+        result = run_bench(args.traces)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         json.dump(result.to_dict(), sys.stdout, indent=2)
         sys.stdout.write("\n")

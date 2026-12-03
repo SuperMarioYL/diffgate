@@ -11,7 +11,7 @@
   "meta": {
     "visual_style": "neon-particle",
     "demo_source": "docs/demo-results.json",
-    "content_version": "0.13.0"
+    "content_version": "0.14.0"
   },
   "hero": {
     "headline": {
@@ -227,10 +227,15 @@
   },
   "changelog": [
     {
+      "version": "v0.14.0",
+      "zh": "bench 对不可读或非 UTF-8 的 trace 文件返回文档约定的退出码 2，不再抛 traceback；claim 文件中 kind/symbol/scope/new_symbol 非字符串时同样返回退出码 2；TypeScript abstract class 与 abstract 方法现作为普通类与方法解析，真实的有作用域声明不再误判失败；--claim 迷你语法支持解析器产出的 C++ 命名空间作用域 A::B。",
+      "en": "bench returns the documented exit-2 usage error for an unreadable or non-UTF-8 trace file instead of a traceback; a claim-file action whose kind/symbol/scope/new_symbol is not a string is the same clean exit-2 error; TypeScript abstract classes and abstract methods are parsed like their concrete siblings so truthful scoped claims stop false-failing; and the --claim mini-DSL accepts the C++ namespace scope A::B its own parser produces."
+    },
+    {
       "version": "v0.13.0",
       "zh": "不合规范的 claim 文件与非 UTF-8 源码文件现在返回文档约定的退出码 2（干净的用法错误），不再以退出码 1 抛出 Python traceback；打包元数据里的 URL 全部指向真实仓库；CHANGELOG 补回 v0.8.0/v0.9.0 章节并修复链接引用；src/diffgate/__init__.py 成为唯一版本源，pyproject.toml 由它派生。",
       "en": "A malformed claim file and a source file that is not valid UTF-8 now return the documented clean exit-2 usage error instead of a Python traceback at exit 1; every packaged metadata URL points at the real repository; the changelog regains the missing v0.8.0/v0.9.0 sections and its link references; and src/diffgate/__init__.py is the single version source that pyproject.toml derives from."
     }
   ],
-  "content_version": "v0.13.0"
+  "content_version": "v0.14.0"
 }
